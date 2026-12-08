@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Прогноз погоды</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <h1 class="header-title">Прогноз погоды</h1>
+    <button id="refresh-btn" class="btn">Обновить</button>
+  </header>
+
+  <main class="main">
+    <section id="form-section" class="form-section hidden">
+      <p id="form-message" class="form-message"></p>
+      <form id="city-form" class="city-form" autocomplete="off">
+        <div class="input-wrap">
+          <input type="text" id="city-input" class="city-input" placeholder="Введите название города">
+          <ul id="suggestions" class="suggestions"></ul>
+          <p id="form-error" class="form-error"></p>
+        </div>
+        <button type="submit" class="btn">Добавить</button>
+      </form>
+    </section>
+
+    <section class="cities">
+      <ul id="city-tabs" class="city-tabs"></ul>
+    </section>
+
+    <section id="weather" class="weather"></section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
