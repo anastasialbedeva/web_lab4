@@ -4,8 +4,10 @@ const formMessage = document.getElementById("form-message");
 const cityForm = document.getElementById("city-form");
 const cityInput = document.getElementById("city-input");
 const formError = document.getElementById("form-error");
+const suggestionsList = document.getElementById("suggestions");
 
 let currentCity = null;
+let selectedCity = null;
 
 function getWeatherText(code) {
   if (code === 0) return "Ясно";
@@ -131,9 +133,59 @@ function requestLocation() {
   });
 }
 
+function renderSuggestions(results) {
+  suggestionsList.innerHTML = "";
+  for (let i = 0; i < results.length; i++) {
+    const item = document.createElement("li");
+    let text = results[i].name;
+    if (results[i].admin1) {
+      text += ", " + results[i].admin1;
+    }
+    if (results[i].country) {
+      text += ", " + results[i].country;
+    }
+    item.textContent = text;
+    item.addEventListener("click", function () {
+      selectedCity = results[i];
+      cityInput.value = results[i].name;
+      suggestionsList.innerHTML = "";
+      formError.textContent = "";
+    });
+    suggestionsList.appendChild(item);
+  }
+}
+
+cityInput.addEventListener("input", async function () {
+  selectedCity = null;
+  formError.textContent = "";
+  const query = cityInput.value.trim();
+
+  if (query.length < 2) {
+    suggestionsList.innerHTML = "";
+    return;
+  }
+
+  try {
+    const results = await findCities(query);
+    if (cityInput.value.trim() !== query) {
+      return;
+    }
+    renderSuggestions(results);
+  } catch (error) {
+    suggestionsList.innerHTML = "";
+  }
+});
+
+document.addEventListener("click", function (event) {
+  if (event.target !== cityInput) {
+    suggestionsList.innerHTML = "";
+  }
+});
+
 cityForm.addEventListener("submit", async function (event) {
   event.preventDefault();
   formError.textContent = "";
+  suggestionsList.innerHTML = "";
 
   const name = cityInput.value.trim();
   if (name === "") {
@@ -142,12 +194,18 @@ cityForm.addEventListener("submit", async function (event) {
   }
 
   try {
-    const results = await findCities(name);
     let found = null;
-    for (let i = 0; i < results.length; i++) {
-      if (results[i].name.toLowerCase() === name.toLowerCase()) {
-        found = results[i];
-        break;
+    if (selectedCity !== null && selectedCity.name === name) {
+      found = selectedCity;
+    }
+
+    if (found === null) {
+      const results = await findCities(name);
+      for (let i = 0; i < results.length; i++) {
+        if (results[i].name.toLowerCase() === name.toLowerCase()) {
+          found = results[i];
+          break;
+        }
       }
     }
 
@@ -162,6 +220,7 @@ cityForm.addEventListener("submit", async function (event) {
       lon: found.longitude
     };
     cityInput.value = "";
+    selectedCity = null;
     showWeather(currentCity);
   } catch (error) {
     formError.textContent = "Не удалось проверить город, попробуйте ещё раз";
