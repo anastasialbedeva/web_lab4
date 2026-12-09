@@ -1,4 +1,9 @@
 const weatherBlock = document.getElementById("weather");
+const formSection = document.getElementById("form-section");
+const formMessage = document.getElementById("form-message");
+const cityForm = document.getElementById("city-form");
+const cityInput = document.getElementById("city-input");
+const formError = document.getElementById("form-error");
 
 let currentCity = null;
 
@@ -48,6 +53,20 @@ async function getWeather(city) {
   return data;
 }
 
+async function findCities(name) {
+  const url = "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(name) +
+    "&count=5&language=ru&format=json";
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("Ошибка сервера " + response.status);
+  }
+  const data = await response.json();
+  if (!data.results) {
+    return [];
+  }
+  return data.results;
+}
+
 function renderWeather(city, data) {
   let html = '<h2 class="weather-title">' + city.name + '</h2>';
 
@@ -85,9 +104,15 @@ async function showWeather(city) {
   }
 }
 
+function showForm(message) {
+  formMessage.textContent = message;
+  formSection.classList.remove("hidden");
+}
+
 function requestLocation() {
   if (!navigator.geolocation) {
     weatherBlock.innerHTML = '<p class="info">Браузер не поддерживает геолокацию</p>';
+    showForm("Введите город, чтобы увидеть прогноз погоды");
     return;
   }
 
@@ -102,7 +127,45 @@ function requestLocation() {
     showWeather(currentCity);
   }, function () {
     weatherBlock.innerHTML = '<p class="info">Нет доступа к геопозиции</p>';
+    showForm("Доступ к геопозиции запрещён. Введите город вручную");
   });
 }
+
+cityForm.addEventListener("submit", async function (event) {
+  event.preventDefault();
+  formError.textContent = "";
+
+  const name = cityInput.value.trim();
+  if (name === "") {
+    formError.textContent = "Введите название города";
+    return;
+  }
+
+  try {
+    const results = await findCities(name);
+    let found = null;
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].name.toLowerCase() === name.toLowerCase()) {
+        found = results[i];
+        break;
+      }
+    }
+
+    if (found === null) {
+      formError.textContent = "Такой город не найден";
+      return;
+    }
+
+    currentCity = {
+      name: found.name,
+      lat: found.latitude,
+      lon: found.longitude
+    };
+    cityInput.value = "";
+    showWeather(currentCity);
+  } catch (error) {
+    formError.textContent = "Не удалось проверить город, попробуйте ещё раз";
+  }
+});
 
 requestLocation();
