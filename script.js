@@ -5,8 +5,10 @@ const cityForm = document.getElementById("city-form");
 const cityInput = document.getElementById("city-input");
 const formError = document.getElementById("form-error");
 const suggestionsList = document.getElementById("suggestions");
+const cityTabs = document.getElementById("city-tabs");
 
-let currentCity = null;
+let cities = [];
+let activeIndex = 0;
 let selectedCity = null;
 
 function getWeatherText(code) {
@@ -96,12 +98,47 @@ function renderWeather(city, data) {
   weatherBlock.innerHTML = html;
 }
 
-async function showWeather(city) {
+function renderTabs() {
+  cityTabs.innerHTML = "";
+  for (let i = 0; i < cities.length; i++) {
+    const item = document.createElement("li");
+    item.className = "city-tab";
+    if (i === activeIndex) {
+      item.classList.add("active");
+    }
+
+    const tabButton = document.createElement("button");
+    tabButton.className = "tab-btn";
+    tabButton.textContent = cities[i].name;
+    tabButton.addEventListener("click", function () {
+      activeIndex = i;
+      renderTabs();
+      showWeather();
+    });
+
+    item.appendChild(tabButton);
+    cityTabs.appendChild(item);
+  }
+}
+
+async function showWeather() {
+  if (cities.length === 0) {
+    weatherBlock.innerHTML = '<p class="info">Добавьте город, чтобы увидеть прогноз погоды</p>';
+    return;
+  }
+
+  const city = cities[activeIndex];
   weatherBlock.innerHTML = '<div class="loader"></div><p class="info">Загрузка прогноза...</p>';
   try {
     const data = await getWeather(city);
+    if (city !== cities[activeIndex]) {
+      return;
+    }
     renderWeather(city, data);
   } catch (error) {
+    if (city !== cities[activeIndex]) {
+      return;
+    }
     weatherBlock.innerHTML = '<p class="error">Не удалось загрузить прогноз погоды. ' + error.message + '</p>';
   }
 }
@@ -121,12 +158,16 @@ function requestLocation() {
   weatherBlock.innerHTML = '<p class="info">Запрашиваем доступ к геопозиции...</p>';
 
   navigator.geolocation.getCurrentPosition(function (position) {
-    currentCity = {
+    const city = {
       name: "Текущее местоположение",
       lat: position.coords.latitude,
       lon: position.coords.longitude
     };
-    showWeather(currentCity);
+    cities.push(city);
+    activeIndex = cities.length - 1;
+    renderTabs();
+    showWeather();
+    showForm("Вы можете добавить другие города");
   }, function () {
     weatherBlock.innerHTML = '<p class="info">Нет доступа к геопозиции</p>';
     showForm("Доступ к геопозиции запрещён. Введите город вручную");
@@ -214,14 +255,17 @@ cityForm.addEventListener("submit", async function (event) {
       return;
     }
 
-    currentCity = {
+    const city = {
       name: found.name,
       lat: found.latitude,
       lon: found.longitude
     };
+    cities.push(city);
+    activeIndex = cities.length - 1;
+    renderTabs();
+    showWeather();
     cityInput.value = "";
     selectedCity = null;
-    showWeather(currentCity);
   } catch (error) {
     formError.textContent = "Не удалось проверить город, попробуйте ещё раз";
   }
