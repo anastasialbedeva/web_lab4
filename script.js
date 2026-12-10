@@ -11,6 +11,27 @@ let cities = [];
 let activeIndex = 0;
 let selectedCity = null;
 
+function saveCities() {
+  localStorage.setItem("cities", JSON.stringify(cities));
+  localStorage.setItem("activeIndex", activeIndex);
+}
+
+function loadCities() {
+  const savedCities = localStorage.getItem("cities");
+  if (savedCities) {
+    cities = JSON.parse(savedCities);
+  }
+
+  const savedIndex = localStorage.getItem("activeIndex");
+  if (savedIndex) {
+    activeIndex = Number(savedIndex);
+  }
+
+  if (activeIndex >= cities.length) {
+    activeIndex = 0;
+  }
+}
+
 function getWeatherText(code) {
   if (code === 0) return "Ясно";
   if (code <= 3) return "Облачно";
@@ -112,6 +133,7 @@ function renderTabs() {
     tabButton.textContent = cities[i].name;
     tabButton.addEventListener("click", function () {
       activeIndex = i;
+      saveCities();
       renderTabs();
       showWeather();
     });
@@ -165,6 +187,7 @@ function requestLocation() {
     };
     cities.push(city);
     activeIndex = cities.length - 1;
+    saveCities();
     renderTabs();
     showWeather();
     showForm("Вы можете добавить другие города");
@@ -262,6 +285,7 @@ cityForm.addEventListener("submit", async function (event) {
     };
     cities.push(city);
     activeIndex = cities.length - 1;
+    saveCities();
     renderTabs();
     showWeather();
     cityInput.value = "";
@@ -271,4 +295,15 @@ cityForm.addEventListener("submit", async function (event) {
   }
 });
 
-requestLocation();
+function start() {
+  loadCities();
+  if (cities.length > 0) {
+    renderTabs();
+    showWeather();
+    showForm("Вы можете добавить другие города");
+  } else {
+    requestLocation();
+  }
+}
+
+start();
