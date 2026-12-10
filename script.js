@@ -6,6 +6,7 @@ const cityInput = document.getElementById("city-input");
 const formError = document.getElementById("form-error");
 const suggestionsList = document.getElementById("suggestions");
 const cityTabs = document.getElementById("city-tabs");
+const refreshBtn = document.getElementById("refresh-btn");
 
 let cities = [];
 let activeIndex = 0;
@@ -138,9 +139,34 @@ function renderTabs() {
       showWeather();
     });
 
+    const removeButton = document.createElement("button");
+    removeButton.className = "remove-btn";
+    removeButton.textContent = "×";
+    removeButton.title = "Удалить город";
+    removeButton.addEventListener("click", function () {
+      removeCity(i);
+    });
+
     item.appendChild(tabButton);
+    item.appendChild(removeButton);
     cityTabs.appendChild(item);
   }
+}
+
+function removeCity(index) {
+  cities.splice(index, 1);
+  if (index < activeIndex) {
+    activeIndex = activeIndex - 1;
+  }
+  if (activeIndex >= cities.length) {
+    activeIndex = cities.length - 1;
+  }
+  if (activeIndex < 0) {
+    activeIndex = 0;
+  }
+  saveCities();
+  renderTabs();
+  showWeather();
 }
 
 async function showWeather() {
@@ -293,6 +319,10 @@ cityForm.addEventListener("submit", async function (event) {
   } catch (error) {
     formError.textContent = "Не удалось проверить город, попробуйте ещё раз";
   }
+});
+
+refreshBtn.addEventListener("click", function () {
+  showWeather();
 });
 
 function start() {
