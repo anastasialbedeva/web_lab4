@@ -153,6 +153,14 @@ function renderTabs() {
   }
 }
 
+function addCity(city) {
+  cities.push(city);
+  activeIndex = cities.length - 1;
+  saveCities();
+  renderTabs();
+  showWeather();
+}
+
 function removeCity(index) {
   cities.splice(index, 1);
   if (index < activeIndex) {
@@ -211,11 +219,7 @@ function requestLocation() {
       lat: position.coords.latitude,
       lon: position.coords.longitude
     };
-    cities.push(city);
-    activeIndex = cities.length - 1;
-    saveCities();
-    renderTabs();
-    showWeather();
+    addCity(city);
     showForm("Вы можете добавить другие города");
   }, function () {
     weatherBlock.innerHTML = '<p class="info">Нет доступа к геопозиции</p>';
@@ -317,11 +321,7 @@ cityForm.addEventListener("submit", async function (event) {
       }
     }
 
-    cities.push(city);
-    activeIndex = cities.length - 1;
-    saveCities();
-    renderTabs();
-    showWeather();
+    addCity(city);
     cityInput.value = "";
     selectedCity = null;
   } catch (error) {
