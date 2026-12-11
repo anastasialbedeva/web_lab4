@@ -309,6 +309,14 @@ cityForm.addEventListener("submit", async function (event) {
       lat: found.latitude,
       lon: found.longitude
     };
+
+    for (let i = 0; i < cities.length; i++) {
+      if (cities[i].lat === city.lat && cities[i].lon === city.lon) {
+        formError.textContent = "Этот город уже добавлен";
+        return;
+      }
+    }
+
     cities.push(city);
     activeIndex = cities.length - 1;
     saveCities();
