@@ -93,35 +93,63 @@ async function findCities(name) {
   return data.results;
 }
 
-function renderWeather(city, data) {
-  let html = '<h2 class="weather-title">' + city.name + '</h2>';
-
-  html += '<div class="current">';
-  html += '<div class="current-icon">' + getWeatherIcon(data.current.weather_code) + '</div>';
-  html += '<div class="current-temp">' + Math.round(data.current.temperature_2m) + '°C</div>';
-  html += '<div class="current-info">';
-  html += '<p>' + getWeatherText(data.current.weather_code) + '</p>';
-  html += '<p>Ветер: ' + data.current.wind_speed_10m + ' км/ч</p>';
-  html += '<p>Влажность: ' + data.current.relative_humidity_2m + '%</p>';
-  html += '</div>';
-  html += '</div>';
-
-  html += '<div class="days">';
-  for (let i = 0; i < data.daily.time.length; i++) {
-    html += '<div class="day">';
-    html += '<p class="day-name">' + getDayName(data.daily.time[i], i) + '</p>';
-    html += '<p class="day-icon">' + getWeatherIcon(data.daily.weather_code[i]) + '</p>';
-    html += '<p>' + getWeatherText(data.daily.weather_code[i]) + '</p>';
-    html += '<p class="day-temp">' + Math.round(data.daily.temperature_2m_max[i]) + '° / ' + Math.round(data.daily.temperature_2m_min[i]) + '°</p>';
-    html += '</div>';
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) {
+    element.className = className;
   }
-  html += '</div>';
+  if (text !== undefined) {
+    element.textContent = text;
+  }
+  return element;
+}
 
-  weatherBlock.innerHTML = html;
+function showMessage(className, text) {
+  weatherBlock.textContent = "";
+  weatherBlock.appendChild(createElement("p", className, text));
+}
+
+function showLoader() {
+  weatherBlock.textContent = "";
+  weatherBlock.appendChild(createElement("div", "loader"));
+  weatherBlock.appendChild(createElement("p", "info", "Загрузка прогноза..."));
+}
+
+function renderWeather(city, data) {
+  weatherBlock.textContent = "";
+
+  const title = createElement("h2", "weather-title", city.name);
+
+  const current = createElement("div", "current");
+  const currentIcon = createElement("div", "current-icon", getWeatherIcon(data.current.weather_code));
+  const currentTemp = createElement("div", "current-temp", Math.round(data.current.temperature_2m) + "°C");
+  const currentInfo = createElement("div", "current-info");
+  currentInfo.appendChild(createElement("p", "", getWeatherText(data.current.weather_code)));
+  currentInfo.appendChild(createElement("p", "", "Ветер: " + data.current.wind_speed_10m + " км/ч"));
+  currentInfo.appendChild(createElement("p", "", "Влажность: " + data.current.relative_humidity_2m + "%"));
+  current.appendChild(currentIcon);
+  current.appendChild(currentTemp);
+  current.appendChild(currentInfo);
+
+  const days = createElement("div", "days");
+  for (let i = 0; i < data.daily.time.length; i++) {
+    const day = createElement("div", "day");
+    const maxTemp = Math.round(data.daily.temperature_2m_max[i]);
+    const minTemp = Math.round(data.daily.temperature_2m_min[i]);
+    day.appendChild(createElement("p", "day-name", getDayName(data.daily.time[i], i)));
+    day.appendChild(createElement("p", "day-icon", getWeatherIcon(data.daily.weather_code[i])));
+    day.appendChild(createElement("p", "", getWeatherText(data.daily.weather_code[i])));
+    day.appendChild(createElement("p", "day-temp", maxTemp + "° / " + minTemp + "°"));
+    days.appendChild(day);
+  }
+
+  weatherBlock.appendChild(title);
+  weatherBlock.appendChild(current);
+  weatherBlock.appendChild(days);
 }
 
 function renderTabs() {
-  cityTabs.innerHTML = "";
+  cityTabs.textContent = "";
   for (let i = 0; i < cities.length; i++) {
     const item = document.createElement("li");
     item.className = "city-tab";
@@ -179,12 +207,12 @@ function removeCity(index) {
 
 async function showWeather() {
   if (cities.length === 0) {
-    weatherBlock.innerHTML = '<p class="info">Добавьте город, чтобы увидеть прогноз погоды</p>';
+    showMessage("info", "Добавьте город, чтобы увидеть прогноз погоды");
     return;
   }
 
   const city = cities[activeIndex];
-  weatherBlock.innerHTML = '<div class="loader"></div><p class="info">Загрузка прогноза...</p>';
+  showLoader();
   try {
     const data = await getWeather(city);
     if (city !== cities[activeIndex]) {
@@ -195,7 +223,7 @@ async function showWeather() {
     if (city !== cities[activeIndex]) {
       return;
     }
-    weatherBlock.innerHTML = '<p class="error">Не удалось загрузить прогноз погоды. ' + error.message + '</p>';
+    showMessage("error", "Не удалось загрузить прогноз погоды. " + error.message);
   }
 }
 
@@ -206,12 +234,12 @@ function showForm(message) {
 
 function requestLocation() {
   if (!navigator.geolocation) {
-    weatherBlock.innerHTML = '<p class="info">Браузер не поддерживает геолокацию</p>';
+    showMessage("info", "Браузер не поддерживает геолокацию");
     showForm("Введите город, чтобы увидеть прогноз погоды");
     return;
   }
 
-  weatherBlock.innerHTML = '<p class="info">Запрашиваем доступ к геопозиции...</p>';
+  showMessage("info", "Запрашиваем доступ к геопозиции...");
 
   navigator.geolocation.getCurrentPosition(function (position) {
     const city = {
@@ -222,13 +250,13 @@ function requestLocation() {
     addCity(city);
     showForm("Вы можете добавить другие города");
   }, function () {
-    weatherBlock.innerHTML = '<p class="info">Нет доступа к геопозиции</p>';
+    showMessage("info", "Нет доступа к геопозиции");
     showForm("Доступ к геопозиции запрещён. Введите город вручную");
   });
 }
 
 function renderSuggestions(results) {
-  suggestionsList.innerHTML = "";
+  suggestionsList.textContent = "";
   for (let i = 0; i < results.length; i++) {
     const item = document.createElement("li");
     let text = results[i].name;
@@ -242,7 +270,7 @@ function renderSuggestions(results) {
     item.addEventListener("click", function () {
       selectedCity = results[i];
       cityInput.value = results[i].name;
-      suggestionsList.innerHTML = "";
+      suggestionsList.textContent = "";
       formError.textContent = "";
     });
     suggestionsList.appendChild(item);
@@ -255,7 +283,7 @@ cityInput.addEventListener("input", async function () {
   const query = cityInput.value.trim();
 
   if (query.length < 2) {
-    suggestionsList.innerHTML = "";
+    suggestionsList.textContent = "";
     return;
   }
 
@@ -266,20 +294,20 @@ cityInput.addEventListener("input", async function () {
     }
     renderSuggestions(results);
   } catch (error) {
-    suggestionsList.innerHTML = "";
+    suggestionsList.textContent = "";
   }
 });
 
 document.addEventListener("click", function (event) {
   if (event.target !== cityInput) {
-    suggestionsList.innerHTML = "";
+    suggestionsList.textContent = "";
   }
 });
 
 cityForm.addEventListener("submit", async function (event) {
   event.preventDefault();
   formError.textContent = "";
-  suggestionsList.innerHTML = "";
+  suggestionsList.textContent = "";
 
   const name = cityInput.value.trim();
   if (name === "") {
